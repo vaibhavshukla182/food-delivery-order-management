@@ -46,7 +46,7 @@ class SecurityConfigIntegrationTest {
 		mockMvc.perform(post("/api/v1/cities")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"name\":\"Bengaluru\"}"))
-				.andExpect(status().isNotFound());
+				.andExpect(status().isCreated());
 	}
 
 	@Test
@@ -119,6 +119,6 @@ class SecurityConfigIntegrationTest {
 	void getCities_withHttpBasic_isAuthorized() throws Exception {
 		mockMvc.perform(get("/api/v1/cities")
 						.with(httpBasic(InMemoryUserConfig.CUSTOMER_USERNAME, InMemoryUserConfig.DEFAULT_PASSWORD)))
-				.andExpect(status().isNotFound());
+				.andExpect(status().isOk());
 	}
 }

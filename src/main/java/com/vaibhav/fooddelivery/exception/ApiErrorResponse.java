@@ -12,4 +12,8 @@ public record ApiErrorResponse(
 	public static ApiErrorResponse of(String code, String message) {
 		return new ApiErrorResponse(code, message, null, Instant.now());
 	}
+
+	public static ApiErrorResponse of(String code, String message, Map<String, Object> details) {
+		return new ApiErrorResponse(code, message, details, Instant.now());
+	}
 }
