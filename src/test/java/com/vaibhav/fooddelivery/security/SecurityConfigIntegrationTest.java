@@ -63,7 +63,7 @@ class SecurityConfigIntegrationTest {
 		mockMvc.perform(post("/api/v1/orders")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{}"))
-				.andExpect(status().isNotFound());
+				.andExpect(status().isBadRequest());
 	}
 
 	@Test

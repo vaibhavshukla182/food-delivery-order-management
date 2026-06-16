@@ -26,6 +26,12 @@ public class GlobalExceptionHandler {
 				.body(ApiErrorResponse.of(ex.getCode(), ex.getMessage()));
 	}
 
+	@ExceptionHandler(PaymentFailedException.class)
+	ResponseEntity<ApiErrorResponse> handlePaymentFailed(PaymentFailedException ex) {
+		return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED)
+				.body(ApiErrorResponse.of(ex.getCode(), ex.getMessage()));
+	}
+
 	@ExceptionHandler(AccessDeniedException.class)
 	ResponseEntity<ApiErrorResponse> handleAccessDenied(AccessDeniedException ex) {
 		return ResponseEntity.status(HttpStatus.FORBIDDEN)
