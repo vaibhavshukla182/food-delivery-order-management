@@ -77,10 +77,17 @@ class SecurityConfigIntegrationTest {
 
 	@Test
 	@WithUserDetails(InMemoryUserConfig.OWNER_USERNAME)
-	void postMenu_asRestaurantOwner_isAuthorized() throws Exception {
+	void postMenu_asRestaurantOwner_isAuthorizedBySecurityFilter() throws Exception {
 		mockMvc.perform(post("/api/v1/restaurants/1/menu")
 						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"name\":\"Dosa\"}"))
+						.content("""
+								{
+								  "name": "Dosa",
+								  "price": 90.00,
+								  "stockQuantity": 1,
+								  "available": true
+								}
+								"""))
 				.andExpect(status().isNotFound());
 	}
 
