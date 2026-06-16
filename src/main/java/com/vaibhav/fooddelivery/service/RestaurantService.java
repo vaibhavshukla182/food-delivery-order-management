@@ -35,9 +35,13 @@ public class RestaurantService {
 
 	@Transactional(readOnly = true)
 	public List<RestaurantResponse> findAll(Long cityId) {
-		List<Restaurant> restaurants = cityId == null
-				? restaurantRepository.findAll()
-				: restaurantRepository.findByCityId(cityId);
+		List<Restaurant> restaurants;
+		if (cityId == null) {
+			restaurants = restaurantRepository.findByActiveTrue();
+		} else {
+			cityService.getCity(cityId);
+			restaurants = restaurantRepository.findByCityIdAndActiveTrue(cityId);
+		}
 		return restaurants.stream()
 				.map(RestaurantResponse::from)
 				.toList();

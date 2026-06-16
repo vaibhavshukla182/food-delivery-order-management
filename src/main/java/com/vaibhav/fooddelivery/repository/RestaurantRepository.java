@@ -11,5 +11,9 @@ public interface RestaurantRepository extends JpaRepository<Restaurant, Long> {
 
 	List<Restaurant> findByCityId(Long cityId);
 
+	List<Restaurant> findByActiveTrue();
+
+	List<Restaurant> findByCityIdAndActiveTrue(Long cityId);
+
 	Optional<Restaurant> findByOwnerId(Long ownerId);
 }
