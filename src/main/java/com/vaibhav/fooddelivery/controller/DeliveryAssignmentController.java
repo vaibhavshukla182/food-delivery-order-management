@@ -12,7 +12,7 @@ import com.vaibhav.fooddelivery.dto.delivery.DeliveryAssignmentDtos.DeliveryAssi
 import com.vaibhav.fooddelivery.service.DeliveryAssignmentService;
 
 @RestController
-@RequestMapping("/api/v1/delivery")
+@RequestMapping("/api/v1")
 public class DeliveryAssignmentController {
 
 	private final DeliveryAssignmentService deliveryAssignmentService;
@@ -21,13 +21,18 @@ public class DeliveryAssignmentController {
 		this.deliveryAssignmentService = deliveryAssignmentService;
 	}
 
-	@GetMapping("/available")
+	@GetMapping("/delivery/available")
 	public List<DeliveryAssignmentResponse> findAvailableAssignments() {
 		return deliveryAssignmentService.findAvailableAssignments();
 	}
 
-	@PostMapping("/assignments/{assignmentId}/claim")
+	@PostMapping("/delivery/assignments/{assignmentId}/claim")
 	public DeliveryAssignmentResponse claim(@PathVariable Long assignmentId) {
 		return deliveryAssignmentService.claim(assignmentId);
+	}
+
+	@PostMapping("/orders/{orderId}/delivered")
+	public DeliveryAssignmentResponse markDelivered(@PathVariable Long orderId) {
+		return deliveryAssignmentService.markDelivered(orderId);
 	}
 }

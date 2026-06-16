@@ -19,12 +19,15 @@ import com.vaibhav.fooddelivery.repository.DeliveryAssignmentRepository;
 public class DeliveryAssignmentService {
 
 	private final DeliveryAssignmentRepository deliveryAssignmentRepository;
+	private final OrderLifecycleService orderLifecycleService;
 	private final DeliveryPartnerAccessService partnerAccessService;
 
 	public DeliveryAssignmentService(
 			DeliveryAssignmentRepository deliveryAssignmentRepository,
+			OrderLifecycleService orderLifecycleService,
 			DeliveryPartnerAccessService partnerAccessService) {
 		this.deliveryAssignmentRepository = deliveryAssignmentRepository;
+		this.orderLifecycleService = orderLifecycleService;
 		this.partnerAccessService = partnerAccessService;
 	}
 
@@ -56,7 +59,25 @@ public class DeliveryAssignmentService {
 					"ASSIGNMENT_ALREADY_TAKEN",
 					"Delivery assignment " + assignmentId + " has already been claimed");
 		}
-		assignment.getOrder().setStatus(OrderStatus.OUT_FOR_DELIVERY);
+		orderLifecycleService.transition(assignment.getOrder(), OrderStatus.OUT_FOR_DELIVERY);
+		return DeliveryAssignmentResponse.from(assignment);
+	}
+
+	@Transactional
+	public DeliveryAssignmentResponse markDelivered(Long orderId) {
+		DeliveryPartner partner = partnerAccessService.getCurrentPartner();
+		DeliveryAssignment assignment = deliveryAssignmentRepository.findByOrderId(orderId)
+				.orElseThrow(() -> new ResourceNotFoundException("Delivery assignment for order", orderId));
+
+		if (assignment.getStatus() != DeliveryAssignmentStatus.CLAIMED
+				|| assignment.getPartner() == null
+				|| !assignment.getPartner().getId().equals(partner.getId())) {
+			throw new ConflictException(
+					"ASSIGNMENT_NOT_CLAIMED_BY_PARTNER",
+					"Order " + orderId + " is not assigned to the current delivery partner");
+		}
+
+		orderLifecycleService.transition(assignment.getOrder(), OrderStatus.DELIVERED);
 		return DeliveryAssignmentResponse.from(assignment);
 	}
 }

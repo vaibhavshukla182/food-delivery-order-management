@@ -1,6 +1,9 @@
 package com.vaibhav.fooddelivery.controller;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -14,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.vaibhav.fooddelivery.domain.Role;
@@ -24,6 +28,8 @@ import com.vaibhav.fooddelivery.domain.model.DeliveryPartner;
 import com.vaibhav.fooddelivery.domain.model.Order;
 import com.vaibhav.fooddelivery.domain.model.Restaurant;
 import com.vaibhav.fooddelivery.domain.model.User;
+import com.vaibhav.fooddelivery.event.OrderNotificationListener;
+import com.vaibhav.fooddelivery.event.OrderStatusChangedEvent;
 import com.vaibhav.fooddelivery.repository.CityRepository;
 import com.vaibhav.fooddelivery.repository.DeliveryAssignmentRepository;
 import com.vaibhav.fooddelivery.repository.DeliveryPartnerRepository;
@@ -61,6 +67,9 @@ class DeliveryAssignmentIntegrationTest {
 	@Autowired
 	private UserRepository userRepository;
 
+	@SpyBean
+	private OrderNotificationListener orderNotificationListener;
+
 	private City city;
 	private Restaurant restaurant;
 	private Order acceptedOrder;
@@ -92,6 +101,7 @@ class DeliveryAssignmentIntegrationTest {
 						.with(httpBasic(InMemoryUserConfig.OWNER_USERNAME, InMemoryUserConfig.DEFAULT_PASSWORD)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.status").value("PREPARING"));
+		verifyStatusNotification(OrderStatus.PREPARING);
 
 		String assignmentId = mockMvc.perform(get("/api/v1/delivery/available")
 						.with(httpBasic(InMemoryUserConfig.PARTNER_USERNAME, InMemoryUserConfig.DEFAULT_PASSWORD)))
@@ -108,11 +118,18 @@ class DeliveryAssignmentIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.assignmentStatus").value("CLAIMED"))
 				.andExpect(jsonPath("$.orderStatus").value("OUT_FOR_DELIVERY"));
+		verifyStatusNotification(OrderStatus.OUT_FOR_DELIVERY);
 
 		mockMvc.perform(post("/api/v1/delivery/assignments/{assignmentId}/claim", assignmentId)
 						.with(httpBasic(InMemoryUserConfig.PARTNER_TWO_USERNAME, InMemoryUserConfig.DEFAULT_PASSWORD)))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.code").value("ASSIGNMENT_ALREADY_TAKEN"));
+
+		mockMvc.perform(post("/api/v1/orders/{orderId}/delivered", acceptedOrder.getId())
+						.with(httpBasic(InMemoryUserConfig.PARTNER_USERNAME, InMemoryUserConfig.DEFAULT_PASSWORD)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.orderStatus").value("DELIVERED"));
+		verifyStatusNotification(OrderStatus.DELIVERED);
 	}
 
 	@Test
@@ -176,5 +193,11 @@ class DeliveryAssignmentIntegrationTest {
 		order.setTotalAmount(BigDecimal.valueOf(120));
 		order.setDeliveryAddress("221B Baker Street");
 		return order;
+	}
+
+	private void verifyStatusNotification(OrderStatus status) {
+		verify(orderNotificationListener, timeout(1000)).onOrderStatusChanged(argThat(
+				(OrderStatusChangedEvent event) -> event.orderId().equals(acceptedOrder.getId())
+						&& event.newStatus() == status));
 	}
 }

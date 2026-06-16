@@ -21,4 +21,14 @@ public class OrderNotificationListener {
 				event.customerUserId(),
 				event.restaurantId());
 	}
+
+	@Async
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void onOrderStatusChanged(OrderStatusChangedEvent event) {
+		log.info(
+				"Queued order status notifications for order={}, status={} -> {}",
+				event.orderId(),
+				event.previousStatus(),
+				event.newStatus());
+	}
 }

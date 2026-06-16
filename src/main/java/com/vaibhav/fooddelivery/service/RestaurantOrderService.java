@@ -11,7 +11,6 @@ import com.vaibhav.fooddelivery.domain.model.DeliveryAssignment;
 import com.vaibhav.fooddelivery.domain.model.Order;
 import com.vaibhav.fooddelivery.domain.model.Restaurant;
 import com.vaibhav.fooddelivery.dto.restaurant.RestaurantOrderDtos.RestaurantOrderResponse;
-import com.vaibhav.fooddelivery.exception.ConflictException;
 import com.vaibhav.fooddelivery.exception.ResourceNotFoundException;
 import com.vaibhav.fooddelivery.repository.DeliveryAssignmentRepository;
 import com.vaibhav.fooddelivery.repository.OrderRepository;
@@ -21,14 +20,17 @@ public class RestaurantOrderService {
 
 	private final OrderRepository orderRepository;
 	private final DeliveryAssignmentRepository deliveryAssignmentRepository;
+	private final OrderLifecycleService orderLifecycleService;
 	private final RestaurantOwnerAccessService ownerAccessService;
 
 	public RestaurantOrderService(
 			OrderRepository orderRepository,
 			DeliveryAssignmentRepository deliveryAssignmentRepository,
+			OrderLifecycleService orderLifecycleService,
 			RestaurantOwnerAccessService ownerAccessService) {
 		this.orderRepository = orderRepository;
 		this.deliveryAssignmentRepository = deliveryAssignmentRepository;
+		this.orderLifecycleService = orderLifecycleService;
 		this.ownerAccessService = ownerAccessService;
 	}
 
@@ -46,26 +48,21 @@ public class RestaurantOrderService {
 	@Transactional
 	public RestaurantOrderResponse accept(Long orderId) {
 		Order order = getOwnedOrder(orderId);
-		transitionPlacedOrder(order, OrderStatus.ACCEPTED);
+		orderLifecycleService.transition(order, OrderStatus.ACCEPTED);
 		return RestaurantOrderResponse.from(order);
 	}
 
 	@Transactional
 	public RestaurantOrderResponse reject(Long orderId) {
 		Order order = getOwnedOrder(orderId);
-		transitionPlacedOrder(order, OrderStatus.REJECTED);
+		orderLifecycleService.transition(order, OrderStatus.REJECTED);
 		return RestaurantOrderResponse.from(order);
 	}
 
 	@Transactional
 	public RestaurantOrderResponse markPreparing(Long orderId) {
 		Order order = getOwnedOrder(orderId);
-		if (order.getStatus() != OrderStatus.ACCEPTED) {
-			throw new ConflictException(
-					"INVALID_ORDER_STATE",
-					"Order " + order.getId() + " must be ACCEPTED before it can be PREPARING");
-		}
-		order.setStatus(OrderStatus.PREPARING);
+		orderLifecycleService.transition(order, OrderStatus.PREPARING);
 		deliveryAssignmentRepository.findByOrderId(order.getId())
 				.orElseGet(() -> createOpenAssignment(order));
 		return RestaurantOrderResponse.from(order);
@@ -79,15 +76,6 @@ public class RestaurantOrderService {
 			throw new ResourceNotFoundException("Order", orderId);
 		}
 		return order;
-	}
-
-	private void transitionPlacedOrder(Order order, OrderStatus targetStatus) {
-		if (order.getStatus() != OrderStatus.PLACED) {
-			throw new ConflictException(
-					"INVALID_ORDER_STATE",
-					"Order " + order.getId() + " must be PLACED before it can be " + targetStatus.name());
-		}
-		order.setStatus(targetStatus);
 	}
 
 	private DeliveryAssignment createOpenAssignment(Order order) {
