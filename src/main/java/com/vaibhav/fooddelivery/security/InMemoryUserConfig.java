@@ -17,6 +17,7 @@ public class InMemoryUserConfig {
 	public static final String OWNER_USERNAME = "owner";
 	public static final String CUSTOMER_USERNAME = "customer";
 	public static final String PARTNER_USERNAME = "partner";
+	public static final String PARTNER_TWO_USERNAME = "partner2";
 	public static final String DEFAULT_PASSWORD = "password";
 
 	@Bean
@@ -45,6 +46,12 @@ public class InMemoryUserConfig {
 				.roles(Role.DELIVERY_PARTNER.name())
 				.build();
 
-		return new InMemoryUserDetailsManager(admin, owner, customer, partner);
+		UserDetails partnerTwo = User.builder()
+				.username(PARTNER_TWO_USERNAME)
+				.password(passwordEncoder.encode(DEFAULT_PASSWORD))
+				.roles(Role.DELIVERY_PARTNER.name())
+				.build();
+
+		return new InMemoryUserDetailsManager(admin, owner, customer, partner, partnerTwo);
 	}
 }

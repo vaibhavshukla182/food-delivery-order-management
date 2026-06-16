@@ -39,4 +39,9 @@ public class RestaurantOrderController {
 	public RestaurantOrderResponse reject(@PathVariable Long orderId) {
 		return restaurantOrderService.reject(orderId);
 	}
+
+	@PostMapping("/orders/{orderId}/preparing")
+	public RestaurantOrderResponse markPreparing(@PathVariable Long orderId) {
+		return restaurantOrderService.markPreparing(orderId);
+	}
 }

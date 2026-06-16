@@ -102,9 +102,9 @@ class SecurityConfigIntegrationTest {
 
 	@Test
 	@WithUserDetails(InMemoryUserConfig.PARTNER_USERNAME)
-	void getDeliveryAvailable_asPartner_isAuthorized() throws Exception {
+	void getDeliveryAvailable_asPartnerWithoutProfile_returns403() throws Exception {
 		mockMvc.perform(get("/api/v1/delivery/available"))
-				.andExpect(status().isNotFound());
+				.andExpect(status().isForbidden());
 	}
 
 	@Test
