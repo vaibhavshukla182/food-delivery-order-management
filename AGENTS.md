@@ -3,7 +3,6 @@
 ## AI Tools Used
 
 - Cursor IDE
-- ChatGPT
 
 ## AI Workflow
 
